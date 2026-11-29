@@ -88,4 +88,22 @@
     .question-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .question-text { font-size: 14px; line-height: 1.4; flex: 1; font-weight: 600; color: #0f172a; }
     .ox-group { display: flex; gap: 8px; flex-shrink: 0; }
-    .ox-btn { width: 46px; height: 40px; border: 1.5px solid var(--border); border-radius: 8px; background: #fff; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.15s;
+    .ox-btn { width: 46px; height: 40px; border: 1.5px solid var(--border); border-radius: 8px; background: #fff; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+    .ox-btn.active-o { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .ox-btn.active-x { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+    .subcheck-box {
+      margin-top: 10px;
+      padding: 9px 11px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+    .subcheck-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
