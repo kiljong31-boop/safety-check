@@ -1443,3 +1443,160 @@
       const remainingHeightMm = pageHeightMm - marginY - cursorYMm;
 
       if (boothHeightMm <= remainingHeightMm) {
+        pdf.addImage(
+          boothCanvas.toDataURL("image/jpeg", 0.85),
+          "JPEG",
+          marginX,
+          cursorYMm,
+          usableWidthMm,
+          boothHeightMm
+        );
+        cursorYMm += boothHeightMm + 4;
+      } else if (boothHeightMm <= pageHeightMm - marginY * 2) {
+        pdf.addPage();
+        pdf.addImage(
+          boothCanvas.toDataURL("image/jpeg", 0.85),
+          "JPEG",
+          marginX,
+          marginY,
+          usableWidthMm,
+          boothHeightMm
+        );
+        cursorYMm = marginY + boothHeightMm + 4;
+      } else {
+        await renderElementToPdfPages(pdf, sectionEl, pageWidthMm, pageHeightMm, false);
+        cursorYMm = pageHeightMm - marginY;
+      }
+    }
+
+    return pdf.output("datauristring").split(",")[1];
+  }
+
+  async function sendCompanyEmailPayload(payload) {
+    return await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  async function generateAndSendByCompany() {
+    const statusMsg = document.getElementById("statusMsg");
+    const submitBtn = document.getElementById("submitBtn");
+    const saveBoothBtn = document.getElementById("saveBoothBtn");
+
+    let workingRecords = savedBoothRecords.slice();
+
+    if (hasAnyDraftInput()) {
+      const currentDraft = buildCurrentBoothRecord();
+      if (!currentDraft) return;
+
+      const existingIdx = workingRecords.findIndex(
+        item =>
+          item.company.toLowerCase() === currentDraft.company.toLowerCase() &&
+          item.booth.toLowerCase() === currentDraft.booth.toLowerCase()
+      );
+      if (existingIdx >= 0) {
+        workingRecords[existingIdx] = currentDraft;
+      } else {
+        workingRecords.push(currentDraft);
+      }
+    }
+
+    if (workingRecords.length === 0) {
+      alert("점검을 완료하고 '현재 가판점검 결과 저장'을 눌러 가판을 추가해 주세요.");
+      return;
+    }
+
+    const companyMap = new Map();
+    workingRecords.forEach(rec => {
+      if (!companyMap.has(rec.company)) {
+        companyMap.set(rec.company, []);
+      }
+      companyMap.get(rec.company).push(rec);
+    });
+
+    submitBtn.disabled = true;
+    saveBoothBtn.disabled = true;
+    statusMsg.style.color = "#2563eb";
+    statusMsg.innerText = "업체별 PDF 생성 및 이메일 전송 준비 중입니다...";
+
+    try {
+      const now = new Date();
+      const yymmdd = getYYMMDD(now);
+      const dateStr = now.toLocaleString("ko-KR");
+      const companyEntries = Array.from(companyMap.entries());
+      const sentSummary = [];
+
+      for (let i = 0; i < companyEntries.length; i++) {
+        const [companyName, boothList] = companyEntries[i];
+        const recipients = getRecipientsForCompany(companyName);
+        const managerEmail = getManagerEmailForCompany(companyName);
+
+        statusMsg.innerText =
+          "업체별 PDF 생성 및 메일 발송 중 (" + (i + 1) + " / " + companyEntries.length + "): " + companyName + "...";
+
+        const pdfBase64 = await createCompanyPdfBase64(companyName, boothList, dateStr);
+        const fileName =
+          yymmdd +
+          sanitizeFilePart(companyName) +
+          sanitizeFilePart(INSPECTOR_NAME) +
+          ".pdf";
+
+        const boothNames = boothList.map(b => b.booth);
+
+        await sendCompanyEmailPayload({
+          inspector: INSPECTOR_NAME,
+          company: companyName,
+          booth: boothNames.join(", "),
+          boothCount: boothList.length,
+          date: dateStr,
+          adminRecipients: INSPECTOR_ADMIN_EMAILS,
+          managerEmail: managerEmail,
+          recipients: recipients,
+          fileName: fileName,
+          mimeType: "application/pdf",
+          pdfBase64: pdfBase64
+        });
+
+        sentSummary.push(fileName + " [" + recipients.join(", ") + "]");
+
+        if (i < companyEntries.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 600));
+        }
+      }
+
+      savedBoothRecords = [];
+      renderSavedBoothsList();
+      resetCurrentForm();
+
+      statusMsg.style.color = "#16a34a";
+      statusMsg.innerHTML =
+        "✅ 저장된 총 " + sentSummary.length + "개 업체 PDF를 모두 이메일로 발송 요청하였으며 목록이 초기화되었습니다.<br>" +
+        "<span style='font-size:12.5px; color:#334155;'>발송 내역: " + escapeHtml(sentSummary.join(" | ")) + "</span>";
+    } catch (error) {
+      console.error(error);
+      statusMsg.style.color = "#dc2626";
+      statusMsg.innerText = "❌ 업체별 PDF 생성 또는 메일 발송 중 오류가 발생했습니다. 다시 시도해 주세요.";
+    } finally {
+      submitBtn.disabled = false;
+      saveBoothBtn.disabled = false;
+    }
+  }
+
+  function initApp() {
+    renderCompanyDropdown("", true);
+    renderBoothDropdown("", true);
+    renderSavedBoothsList();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initApp);
+  } else {
+    initApp();
+  }
+</script>
+
+</body>
+</html>
