@@ -393,7 +393,7 @@
     </div>
   </div>
 
-  <!-- 10개 점검 항목 HTML 직접 고정 (문항별 사진 최대 5장) -->
+  <!-- 10개 점검 항목 (문항별 사진 최대 5장) -->
   <div id="questionsContainer">
     <div class="question-item">
       <div class="question-top">
@@ -612,39 +612,37 @@
 </div>
 
 <script>
-  // ★ 본인의 Google Apps Script 웹 앱 URL을 아래 따옴표 안에 붙여넣으세요 ★
-  const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwcxnwaqeNfayLQ01jXKRAhWzY4uTbbnA999Xz-6owEEsh04Zf9VsTT0HzumcRt1v4u/exec";
+  // Google Apps Script 웹 앱 URL
+  const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzd0VQXNfyBjqq2C87kF3amV8vHD-WJPvgjpevpgAE7jrGPqeNT-qGPp87Ip1VyVKga/exec";
 
   // 점검자 성명 고정값
   const INSPECTOR_NAME = "장길종";
 
-  // 점검자 및 내부 관리자 이메일 (모든 업체 PDF 공통 수신)
+  // 점검자 및 관리자 이메일 (모든 업체 PDF 공통 수신)
   const INSPECTOR_ADMIN_EMAILS = [
-    "kiljong.jang@samsung.com",
-    "everzzang31@daum.net"
+    "imostar9627@naver.com",
+    "fancytv518@gmail.com"
   ];
 
-  // 업체별 담당자 이메일 기본값 및 등록 테이블 (필요 시 업체별로 개별 이메일 지정 가능)
-  const DEFAULT_COMPANY_MANAGER_EMAIL = "everjjang@naver.com";
+  // 업체별 담당자 이메일
+  const DEFAULT_COMPANY_MANAGER_EMAIL = "fancytv518@gmail.com";
   const COMPANY_MANAGER_EMAILS = {
-    "BBQ": "everjjang@naver.com",
-    "CGV": "everjjang@naver.com",
-    "HS마켓": "everjjang@naver.com",
-    "다정식품": "everjjang@naver.com",
-    "미스터밀크": "everjjang@naver.com",
-    "앤티앤스": "everjjang@naver.com",
-    "오마뎅": "everjjang@naver.com",
-    "오오츄": "everjjang@naver.com",
-    "오크베리": "everjjang@naver.com",
-    "쥬시": "everjjang@naver.com",
-    "카페아모제": "everjjang@naver.com"
+    "BBQ": "fancytv518@gmail.com",
+    "CGV": "fancytv518@gmail.com",
+    "HS마켓": "fancytv518@gmail.com",
+    "다정식품": "fancytv518@gmail.com",
+    "미스터밀크": "fancytv518@gmail.com",
+    "앤티앤스": "fancytv518@gmail.com",
+    "오마뎅": "fancytv518@gmail.com",
+    "오오츄": "fancytv518@gmail.com",
+    "오크베리": "fancytv518@gmail.com",
+    "쥬시": "fancytv518@gmail.com",
+    "카페아모제": "fancytv518@gmail.com"
   };
 
   function getManagerEmailForCompany(companyName) {
     const raw = String(companyName || "").trim();
-    if (COMPANY_MANAGER_EMAILS[raw]) {
-      return COMPANY_MANAGER_EMAILS[raw];
-    }
+    if (COMPANY_MANAGER_EMAILS[raw]) return COMPANY_MANAGER_EMAILS[raw];
     const foundKey = Object.keys(COMPANY_MANAGER_EMAILS).find(
       k => k.toLowerCase() === raw.toLowerCase()
     );
@@ -706,7 +704,6 @@
     { no: 34, company: "카페아모제", booth: "아모제" }
   ];
 
-  // 가판별 임시 저장소
   let savedBoothRecords = [];
 
   function getCompanyEntries() {
@@ -818,23 +815,20 @@
 
   function openCompanyDropdown(showAllWhenExact = false) {
     closeAllDropdowns();
-    const val = document.getElementById("companyInput").value;
-    renderCompanyDropdown(val, showAllWhenExact);
+    renderCompanyDropdown(document.getElementById("companyInput").value, showAllWhenExact);
     document.getElementById("companyDropdown").classList.add("open");
   }
 
   function openBoothDropdown(showAllWhenExact = false) {
     closeAllDropdowns();
-    const val = document.getElementById("boothInput").value;
-    renderBoothDropdown(val, showAllWhenExact);
+    renderBoothDropdown(document.getElementById("boothInput").value, showAllWhenExact);
     document.getElementById("boothDropdown").classList.add("open");
   }
 
   function toggleDropdown(type) {
     const targetId = type === "company" ? "companyDropdown" : "boothDropdown";
     const dd = document.getElementById(targetId);
-    const isOpen = dd.classList.contains("open");
-    if (isOpen) {
+    if (dd.classList.contains("open")) {
       dd.classList.remove("open");
       return;
     }
@@ -1084,9 +1078,12 @@
       document.getElementById("boothInput").focus();
       return null;
     }
-    if (answers.includes(null)) {
-      alert("10개 항목 모두 O 또는 X를 선택해 주세요.");
-      return null;
+
+    // X를 선택한 항목을 제외한 나머지 항목 자동 전체 O 선택 처리
+    for (let i = 0; i < QUESTION_COUNT; i++) {
+      if (answers[i] !== "X") {
+        selectOX(i, "O");
+      }
     }
 
     const qTexts = Array.from(document.querySelectorAll("#questionsContainer .question-text")).map(el =>
@@ -1127,7 +1124,7 @@
     const statusMsg = document.getElementById("statusMsg");
     statusMsg.style.color = "#0f766e";
     statusMsg.innerHTML =
-      "💾 [" + record.company + " - " + record.booth + "] 점검 결과가 저장되고 입력란이 초기화되었습니다.<br>" +
+      "💾 [" + record.company + " - " + record.booth + "] 점검 결과(미선택 항목 자동 O 처리)가 저장되고 입력란이 초기화되었습니다.<br>" +
       "<span style='font-size:12.5px; color:#334155;'>다른 업체·가판을 이어서 점검하거나 '업체별 PDF 생성 및 이메일 전송'을 눌러주세요.</span>";
   }
 
@@ -1315,9 +1312,7 @@
     const imgHeightMm = (canvas.height * usableWidthMm) / canvas.width;
 
     if (imgHeightMm <= usableHeightMm) {
-      if (!isFirstPageOfDoc) {
-        pdf.addPage();
-      }
+      if (!isFirstPageOfDoc) pdf.addPage();
       pdf.addImage(
         canvas.toDataURL("image/jpeg", 0.85),
         "JPEG",
@@ -1356,9 +1351,7 @@
       );
 
       const sliceHeightMm = (sliceHeightPx * usableWidthMm) / canvas.width;
-      if (!isFirstPageOfDoc || sliceIdx > 0) {
-        pdf.addPage();
-      }
+      if (!isFirstPageOfDoc || sliceIdx > 0) pdf.addPage();
       pdf.addImage(
         sliceCanvas.toDataURL("image/jpeg", 0.85),
         "JPEG",
@@ -1514,8 +1507,8 @@
 
       for (let i = 0; i < companyEntries.length; i++) {
         const [companyName, boothList] = companyEntries[i];
-        const managerEmail = getManagerEmailForCompany(companyName);
         const recipients = getRecipientsForCompany(companyName);
+        const managerEmail = getManagerEmailForCompany(companyName);
 
         statusMsg.innerText =
           "업체별 PDF 생성 및 메일 발송 중 (" + (i + 1) + " / " + companyEntries.length + "): " + companyName + "...";
@@ -1532,20 +1525,18 @@
         await sendCompanyEmailPayload({
           inspector: INSPECTOR_NAME,
           company: companyName,
-          managerEmail: managerEmail,
-          recipients: recipients,
           booth: boothNames.join(", "),
-          booths: boothNames,
           boothCount: boothList.length,
           date: dateStr,
+          adminRecipients: INSPECTOR_ADMIN_EMAILS,
+          managerEmail: managerEmail,
+          recipients: recipients,
           fileName: fileName,
           mimeType: "application/pdf",
           pdfBase64: pdfBase64
         });
 
-        sentSummary.push(
-          fileName + " [" + recipients.join(", ") + "]"
-        );
+        sentSummary.push(fileName + " [" + recipients.join(", ") + "]");
 
         if (i < companyEntries.length - 1) {
           await new Promise(resolve => setTimeout(resolve, 600));
